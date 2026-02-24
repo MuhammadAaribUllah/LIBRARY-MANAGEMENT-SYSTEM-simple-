@@ -1,0 +1,226 @@
+NEW PROJECT 
+LIBRARY MANAGEMENT SYSTEM
+
+SQL QUERY
+-- create database library
+USE library;
+
+-- CREATE TABLE books(
+-- id INT auto_increment primary KEY,
+-- name VARCHAR(100) NOT NULL,
+-- author VARCHAR(100) NOT NULL,
+-- category ENUM('fiction','nonFiction')
+-- );
+-- alter table books modify column category ENUM('fiction','nonfiction');
+
+Books.JAVA
+public class Books {
+    private int id;
+    public String name;
+    public String author;
+    public String category;
+
+    public Books(int id,String name,String author,String category){
+        if(name== null|| name.trim().isEmpty()){
+            System.out.println("PLease Enter a valid name");
+        }
+        if(author== null || author.trim().isEmpty()){
+            System.out.println("please enter the book's author name");
+        }
+        if(category!="fiction" || category!="nonfiction"){
+            System.out.println("Please select a valid category i.e fiction or nonfiction");
+        }
+        this.id=id;
+        this.name=name;
+        this.author=author;
+        this.category=category;
+    }
+        public Books(String name, String author, String category) {
+        this.name = name;
+        this.author=author;
+        this.category=category;
+    }
+    public int getId() {
+        return id;
+    }
+    public String getName() {
+        return name; 
+    }
+    public String getauthor() {
+        return author; 
+    }
+    public String getcategory() { 
+        return category; 
+    }
+
+    // Setters (except id because  its auto-generated)
+    public void setName(String name) { 
+        this.name = name; 
+    }
+    public void setauthor(String author) { 
+        this.author = author; 
+    }
+    public void setcategory(String category) { 
+        this.category = category; 
+    }
+    @Override //over ride because the object already has another toString function that return a hash code 
+    public String toString() {
+        return "Books [ID=" + id + ", Name=" + name + ", author=" + author + ", category=" + category + "]";
+    }
+}
+
+BooksDAO.JAVA
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+public class BooksDAO{
+    private static Connection con;
+    public BooksDAO(Connection con){
+        this.con=con;
+    }
+        //==================INSERT=============================
+    public void insertbook(Books book) throws SQLException{
+        String sql = "INSERT INTO books (name,author,category) VALUES(?,?,?)";
+        try(PreparedStatement ps = con.prepareStatement(sql)){
+            ps.setString(1, book.getName());
+            ps.setString(2, book.getauthor());
+            ps.setString(3, book.getcategory());
+            ps.executeUpdate();
+        }
+    }
+    //=============VIEW BOOKS=======================================
+        public static void allbooks() throws SQLException{
+        String query = "SELECT * FROM books";
+        Statement stmt = con.createStatement();  //prepares the sql query like write the query
+        ResultSet rs = stmt.executeQuery(query); // execute the query 
+
+        while (rs.next()) {
+            int id = rs.getInt("id");
+            String name = rs.getString("name");
+            String author = rs.getString("author");
+            String category = rs.getString("category");
+            System.out.println("************************************************");
+            System.out.println("ID        = " + id);
+            System.out.println("BOOK-NAME     = " + name);
+            System.out.println("AUTHOR'S NAME  = " + author);
+            System.out.println("CATEGORY  = " + category);
+        }
+        rs.close();
+        stmt.close();
+    }
+    //======================DELETE BOOKS================================
+        public void deletestudent(int id) throws SQLException{
+        String query =  "DELETE FROM books WHERE id = ?";
+        try(PreparedStatement ps = con.prepareStatement(query)){
+            ps.setInt(1, id);
+            ps.executeUpdate();
+        }
+    }
+}
+DBConnection.java
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+
+public class DBConnection {
+    private static final String URL = "jdbc:mysql://localhost:3306/library";
+    private static final String USER = "";
+    private static final String PASSWORD = "";
+
+    public static Connection getConnection() throws SQLException {
+        return DriverManager.getConnection(URL, USER, PASSWORD);
+    }
+}
+
+Main.java
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Library Management System");
+        int initiate = 1;
+        String author;
+        String name;
+        String category;
+        while (initiate == 1) {
+            System.out.println("What do want to do?");
+            System.out.println("PRESS 0 to exit ");
+            System.out.println("PRESS 2 to insert BOOK");
+            System.out.println("PRESS 3 to view all BOOKS");
+            System.out.println("PRESS 4 to DELETE A BOOK");
+            Scanner sc = new Scanner(System.in);
+            int choice = sc.nextInt();
+            if (choice == 0) {
+                sc.close();
+                break;
+            }
+            if (choice == 2) {
+                System.out.println("INSERT WINDOW");
+
+                try {
+                    // 1. Read input
+                    System.out.println("Enter book name:");
+                    name = sc.nextLine();
+                    sc.nextLine(); // clear buffer
+
+                    System.out.println("Enter author's  Name:");
+                    author = sc.nextLine();
+
+                    System.out.println("Enter category" );
+                    System.out.println("fiction or nonfiction");
+                    category = sc.nextLine();
+
+                    // 2. Create Student object
+                    Books book = new Books(name,author,category);
+
+                    // 3. Get DB connection
+                    Connection con = DBConnection.getConnection();
+
+                    // 4. Create DAO and insert
+                    BooksDAO BooksDAO  = new BooksDAO(con);
+                    BooksDAO.insertbook(book);
+
+                    System.out.println("Book inserted successfully!");
+                    break;
+
+                } catch (SQLException e) {
+                    System.out.println("Database error: " + e.getMessage());
+                }
+            }
+            if (choice==3) {
+                System.out.println("ALL BOOKS");
+                try{
+                Connection con = DBConnection.getConnection();
+                BooksDAO studentDAO = new BooksDAO(con);
+                BooksDAO.allbooks();
+                break;
+                }
+                catch(SQLException e){
+                    e.getMessage();
+                }
+            }
+            if (choice==4){
+                System.out.println("DELETION WINDOW");
+                System.out.println("ENTER BOOK ID TO DELETE");
+                try{
+                    int delid= sc.nextInt();
+                    Connection con = DBConnection.getConnection();
+                    BooksDAO studentDAO = new BooksDAO(con);
+                    studentDAO.deletestudent(delid);
+                    break;
+                }
+                catch(SQLException e ){
+                    e.getMessage();
+                }
+            }
+            sc.close();
+            
+        }
+    }
+}
+
+
+did a little copy paste from my old projects but i uunderstand everything
